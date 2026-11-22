@@ -693,6 +693,9 @@ export default function App() {
               href={WHATSAPP_CHAT}
               target="_blank"
               rel="noreferrer"
+              onClick={(e) => {
+                if (!getOpenStatus().open) e.preventDefault();
+              }}
               className="mt-5 h-12 px-7 rounded-full bg-[#E1B15A] text-[#1F3A2B] font-semibold inline-flex items-center gap-2 active:scale-95 transition"
             >
               <MessageCircle size={18} />
@@ -758,18 +761,16 @@ export default function App() {
             </p>
             <p className="text-[11px] text-[#5F6F63]">delivery</p>
           </div>
-          <a
-            href={WHATSAPP_CHAT}
-            target="_blank"
-            rel="noreferrer"
+          <WhatsAppLink
+            open={isOpen}
             className="rounded-xl bg-[#FFFCF7] border border-[#1F3A2B]/10 py-3 px-2 block"
           >
-            <MessageCircle size={15} className="mx-auto text-[#25D366]" />
+            <MessageCircle size={15} className={`mx-auto ${isOpen ? "text-[#25D366]" : "text-[#A3ADA4]"}`} />
             <p className="text-[11px] text-[#1F3A2B] font-medium mt-1.5">
-              WhatsApp to order
+              {isOpen ? "WhatsApp to order" : "WhatsApp closed"}
             </p>
-            <p className="text-[11px] text-[#5F6F63]">{PHONE_DISPLAY}</p>
-          </a>
+            <p className="text-[11px] text-[#5F6F63]">{isOpen ? PHONE_DISPLAY : status.bar.replace("Closed · ", "")}</p>
+          </WhatsAppLink>
         </div>
 
         {MENU.map((section) => (
@@ -983,22 +984,17 @@ export default function App() {
               </p>
               <ul className="space-y-3 text-[#E8EFE3]">
                 <li>
-                  <a
-                    href={WHATSAPP_CHAT}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex gap-2 hover:text-white"
-                  >
+                  <WhatsAppLink open={isOpen} className="flex gap-2 hover:text-white">
                     <MessageCircle
                       size={16}
-                      className="text-[#25D366] shrink-0 mt-0.5"
+                      className={`shrink-0 mt-0.5 ${isOpen ? "text-[#25D366]" : "text-[#A9B9A0]"}`}
                     />
                     <span>
                       WhatsApp
                       <br />
-                      {PHONE_DISPLAY}
+                      {isOpen ? PHONE_DISPLAY : `Closed · ${status.bar.replace("Closed · ", "")}`}
                     </span>
-                  </a>
+                  </WhatsAppLink>
                 </li>
                 <li className="flex gap-2">
                   <Clock size={16} className="text-[#F09A6B] shrink-0 mt-0.5" />
@@ -1101,15 +1097,15 @@ export default function App() {
                 </div>
               ))}
             </div>
-            <a
-              href={WHATSAPP_CHAT}
-              target="_blank"
-              rel="noreferrer"
+            <WhatsAppLink
+              open={isOpen}
               className="mt-5 rounded-2xl bg-[#B8862D]/10 border border-[#B8862D]/30 p-4 text-sm text-[#7A5A1C] flex gap-2"
             >
               <MessageCircle size={17} className="shrink-0 mt-0.5" />
-              Questions? WhatsApp us on {PHONE_DISPLAY}.
-            </a>
+              {isOpen
+                ? `Questions? WhatsApp us on ${PHONE_DISPLAY}.`
+                : `WhatsApp is closed right now. It opens again ${status.nextOpen}.`}
+            </WhatsAppLink>
             <button
               onClick={closePolicy}
               className="mt-4 w-full h-12 rounded-full bg-[#D46A35] text-white font-medium"
@@ -1404,6 +1400,39 @@ function Field({
       {children}
       {error && <p className="text-xs text-[#C0392B] mt-1.5">{error}</p>}
     </div>
+  );
+}
+
+// WhatsApp contact that only works during opening hours. Outside hours it is
+// plain, faded text; the time is re-checked on every tap as well.
+function WhatsAppLink({
+  open,
+  className,
+  children,
+}: {
+  open: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  if (!open) {
+    return (
+      <div aria-disabled="true" className={`${className} opacity-60 cursor-not-allowed select-none`}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <a
+      href={WHATSAPP_CHAT}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => {
+        if (!getOpenStatus().open) e.preventDefault();
+      }}
+      className={className}
+    >
+      {children}
+    </a>
   );
 }
 
