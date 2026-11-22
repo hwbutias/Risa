@@ -12,6 +12,7 @@ import {
   CloudRain,
   Info,
   MessageCircle,
+  Moon,
   Minus,
   Plus,
   Send,
@@ -20,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 
+import { getOpenStatus, HOURS_LABEL } from "./hours";
 import risaWordmark from "./assets/risa-wordmark.png";
 import risaLogo from "./assets/risa-logo-design.jpeg";
 import saladsPhoto from "./assets/menu-photos/salad-photo.jpg";
@@ -357,6 +359,20 @@ export default function App() {
   const [showErrors, setShowErrors] = useState(false);
   const [showPolicy, setShowPolicy] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [status, setStatus] = useState(() => getOpenStatus());
+  const isOpen = status.open;
+
+  // Re-check the opening hours every 30 seconds so the site closes at 8:00pm
+  // (and opens at 12:00pm) without needing a refresh.
+  useEffect(() => {
+    const tick = () => setStatus(getOpenStatus());
+    const id = window.setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 
   // Show the ordering info once per visitor.
   useEffect(() => {
@@ -431,8 +447,10 @@ export default function App() {
     window.setTimeout(() => (clickScrolling.current = false), 700);
   };
 
-  const add = (key: string) =>
+  const add = (key: string) => {
+    if (!getOpenStatus().open) return;
     setCart((c) => ({ ...c, [key]: (c[key] || 0) + 1 }));
+  };
   const remove = (key: string) =>
     setCart((c) => {
       const next = { ...c };
@@ -464,6 +482,11 @@ export default function App() {
 
   const sendWhatsAppOrder = () => {
     if (totalCount === 0) return;
+    const now = getOpenStatus();
+    if (!now.open) {
+      setStatus(now);
+      return;
+    }
     if (missing.name || missing.phone || missing.address) {
       setShowErrors(true);
       return;
@@ -546,6 +569,21 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Closed notice */}
+      {!isOpen && (
+        <div className="bg-[#1F3A2B] text-white">
+          <div className="max-w-2xl mx-auto px-4 py-3 flex gap-3 items-start">
+            <Moon size={20} className="shrink-0 mt-0.5 text-[#E7C27A]" />
+            <div className="text-sm leading-snug">
+              <p className="font-semibold">We’re closed right now — ordering is paused.</p>
+              <p className="text-[#C9D6C4] mt-0.5">
+                RISA takes orders {HOURS_LABEL}. We open again <span className="text-white font-medium">{status.nextOpen}</span>. You can still browse the menu.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Welcome banner */}
       <section className="relative overflow-hidden bg-gradient-to-b from-[#F3E6D3] via-[#F6EDDF] to-[#F6F0E6]">
@@ -650,15 +688,22 @@ export default function App() {
           <p className="font-script text-[34px] leading-tight text-white">
             Come hungry, leave happy! <span className="text-[#E7C27A]">♡</span>
           </p>
-          <a
-            href={WHATSAPP_CHAT}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-5 h-12 px-7 rounded-full bg-[#E1B15A] text-[#1F3A2B] font-semibold inline-flex items-center gap-2 active:scale-95 transition"
-          >
-            <MessageCircle size={18} />
-            Order Now
-          </a>
+          {isOpen ? (
+            <a
+              href={WHATSAPP_CHAT}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 h-12 px-7 rounded-full bg-[#E1B15A] text-[#1F3A2B] font-semibold inline-flex items-center gap-2 active:scale-95 transition"
+            >
+              <MessageCircle size={18} />
+              Order Now
+            </a>
+          ) : (
+            <p className="mt-5 inline-flex items-center gap-2 h-12 px-6 rounded-full border border-white/25 text-[#E8EFE3] text-sm">
+              <Moon size={16} className="text-[#E7C27A]" />
+              Ordering opens {status.nextOpen}
+            </p>
+          )}
         </div>
       </section>
 
@@ -697,6 +742,14 @@ export default function App() {
               Fri – Sun
             </p>
             <p className="text-[11px] text-[#5F6F63]">12:00 – 8:00pm</p>
+            <p
+              className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
+                isOpen ? "text-[#2E7D4F]" : "text-[#C0392B]"
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? "bg-[#2E7D4F]" : "bg-[#C0392B]"}`} />
+              {isOpen ? "Open now" : "Closed"}
+            </p>
           </div>
           <div className="rounded-xl bg-[#FFFCF7] border border-[#1F3A2B]/10 py-3 px-2">
             <Bike size={15} className="mx-auto text-[#C2562A]" />
@@ -824,20 +877,28 @@ export default function App() {
                           </span>
                           <button
                             onClick={() => add(key)}
+                            disabled={!isOpen}
                             aria-label={`Add one more ${item.name}`}
-                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#D46A35] text-white"
+                            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#D46A35] text-white disabled:opacity-40"
                           >
                             <Plus size={16} />
                           </button>
                         </div>
                       ) : (
-                        <button
-                          onClick={() => add(key)}
-                          className="flex items-center gap-2 px-5 h-11 rounded-full bg-transparent border border-[#1F3A2B]/25 text-[#1F3A2B] font-medium hover:bg-[#D46A35] hover:border-[#D46A35] hover:text-white active:scale-95 transition"
-                        >
-                          <Plus size={16} />
-                          Add
-                        </button>
+                        isOpen ? (
+                          <button
+                            onClick={() => add(key)}
+                            className="flex items-center gap-2 px-5 h-11 rounded-full bg-transparent border border-[#1F3A2B]/25 text-[#1F3A2B] font-medium hover:bg-[#D46A35] hover:border-[#D46A35] hover:text-white active:scale-95 transition"
+                          >
+                            <Plus size={16} />
+                            Add
+                          </button>
+                        ) : (
+                          <span className="flex items-center gap-1.5 px-4 h-11 rounded-full bg-[#EFE8DC] text-[#7D897F] text-sm font-medium">
+                            <Moon size={15} />
+                            Closed
+                          </span>
+                        )
                       )}
                     </div>
                   </article>
@@ -1053,7 +1114,7 @@ export default function App() {
               onClick={closePolicy}
               className="mt-4 w-full h-12 rounded-full bg-[#D46A35] text-white font-medium"
             >
-              Start ordering
+              {isOpen ? "Start ordering" : "Browse the menu"}
             </button>
           </div>
         </div>
@@ -1067,7 +1128,9 @@ export default function App() {
               {money(totalPrice)}
             </p>
             <p className="text-xs text-[#5F6F63] mt-1 whitespace-nowrap">
-              {totalCount === 0
+              {!isOpen
+                ? status.bar
+                : totalCount === 0
                 ? "Your order awaits"
                 : `${totalCount} item${totalCount > 1 ? "s" : ""} in your order`}
             </p>
@@ -1177,8 +1240,9 @@ export default function App() {
                             </span>
                             <button
                               onClick={() => add(key)}
+                              disabled={!isOpen}
                               aria-label="Add one"
-                              className="w-8 h-8 rounded-lg bg-[#D46A35] text-white flex items-center justify-center"
+                              className="w-8 h-8 rounded-lg bg-[#D46A35] text-white flex items-center justify-center disabled:opacity-40"
                             >
                               <Plus size={14} />
                             </button>
@@ -1292,13 +1356,23 @@ export default function App() {
                       Please fill in the highlighted details above.
                     </p>
                   )}
-                <button
-                  onClick={sendWhatsAppOrder}
-                  className="w-full h-13 py-3.5 rounded-xl bg-[#25D366] text-[#0B2B17] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition"
-                >
-                  <Send size={17} />
-                  Send order on WhatsApp
-                </button>
+                {isOpen ? (
+                  <button
+                    onClick={sendWhatsAppOrder}
+                    className="w-full h-13 py-3.5 rounded-xl bg-[#25D366] text-[#0B2B17] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition"
+                  >
+                    <Send size={17} />
+                    Send order on WhatsApp
+                  </button>
+                ) : (
+                  <div className="rounded-xl bg-[#1F3A2B] text-white p-4 text-sm flex gap-3">
+                    <Moon size={18} className="shrink-0 mt-0.5 text-[#E7C27A]" />
+                    <p>
+                      Sorry, we’re closed and can’t take orders right now. Orders are open {HOURS_LABEL}. We open again{" "}
+                      <span className="font-semibold">{status.nextOpen}</span>.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>
