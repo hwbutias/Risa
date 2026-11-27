@@ -377,7 +377,7 @@ export default function App() {
   const isOpen = status.open;
 
   // Re-check the opening hours every 30 seconds so the site closes at 8:00pm
-  // (and opens at 12:00pm) without needing a refresh.
+  // (and opens at 10:00am) without needing a refresh.
   useEffect(() => {
     const tick = () => setStatus(getOpenStatus());
     const id = window.setInterval(tick, 30_000);
@@ -777,7 +777,7 @@ export default function App() {
             <p className="text-[11px] text-[#1F3A2B] font-medium mt-1.5">
               Fri – Sun
             </p>
-            <p className="text-[11px] text-[#5F6F63]">12:00 – 8:00pm</p>
+            <p className="text-[11px] text-[#5F6F63]">10:00am – 8:00pm</p>
             <p
               className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold ${
                 isOpen ? "text-[#2E7D4F]" : "text-[#C0392B]"
@@ -1057,7 +1057,7 @@ export default function App() {
                   <span>
                     Friday – Sunday
                     <br />
-                    12:00 – 8:00pm
+                    10:00am – 8:00pm
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -1114,7 +1114,7 @@ export default function App() {
                 {
                   icon: Clock,
                   title: "Opening hours",
-                  text: "Friday – Sunday, 12:00 – 8:00pm.",
+                  text: "Friday – Sunday, 10:00am – 8:00pm.",
                 },
                 {
                   icon: Sparkles,

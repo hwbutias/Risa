@@ -1,10 +1,10 @@
-// RISA takes orders Friday – Sunday, 12:00pm – 8:00pm, Ghana time.
+// RISA takes orders Friday – Sunday, 10:00am – 8:00pm, Ghana time.
 // Everything is worked out in Africa/Accra time so a customer's phone
 // time zone doesn't matter.
 
-export const OPEN_HOUR = 12; // 12:00pm
+export const OPEN_HOUR = 10; // 10:00am
 export const CLOSE_HOUR = 20; // 8:00pm
-export const HOURS_LABEL = "Friday – Sunday, 12:00pm – 8:00pm";
+export const HOURS_LABEL = "Friday – Sunday, 10:00am – 8:00pm";
 
 const OPEN_DAYS = new Set([5, 6, 0]); // Fri, Sat, Sun (0 = Sunday)
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -12,11 +12,11 @@ const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, 
 
 export interface OpenStatus {
   open: boolean;
-  /** Short line, e.g. "Open now · until 8:00pm" or "Closed · opens Friday 12:00pm" */
+  /** Short line, e.g. "Open now · until 8:00pm" or "Closed · opens Friday 10:00am" */
   short: string;
-  /** Very short, for the bottom bar, e.g. "Closed · opens Fri 12pm" */
+  /** Very short, for the bottom bar, e.g. "Closed · opens Fri 10am" */
   bar: string;
-  /** When ordering next opens, e.g. "today at 12:00pm", "tomorrow at 12:00pm", "on Friday at 12:00pm" */
+  /** When ordering next opens, e.g. "today at 10:00am", "tomorrow at 10:00am", "on Friday at 10:00am" */
   nextOpen: string;
 }
 
@@ -44,15 +44,15 @@ export function getOpenStatus(now: Date = new Date()): OpenStatus {
     return { open: true, short: "Open now · until 8:00pm", bar: "Open until 8pm", nextOpen: "now" };
   }
 
-  // Find the next opening day (today counts only if it's before 12:00pm).
+  // Find the next opening day (today counts only if it's before 10:00am).
   let offset = OPEN_DAYS.has(day) && minutes < openAt ? 0 : 1;
   while (!OPEN_DAYS.has((day + offset) % 7)) offset++;
   const nextDay = DAY_NAMES[(day + offset) % 7];
 
   const nextOpen =
-    offset === 0 ? "today at 12:00pm" : offset === 1 ? "tomorrow at 12:00pm" : `on ${nextDay} at 12:00pm`;
-  const shortWhen = offset === 0 ? "today 12:00pm" : offset === 1 ? "tomorrow 12:00pm" : `${nextDay} 12:00pm`;
+    offset === 0 ? "today at 10:00am" : offset === 1 ? "tomorrow at 10:00am" : `on ${nextDay} at 10:00am`;
+  const shortWhen = offset === 0 ? "today 10:00am" : offset === 1 ? "tomorrow 10:00am" : `${nextDay} 10:00am`;
 
   const barWhen = offset === 0 ? "today" : offset === 1 ? "tomorrow" : nextDay.slice(0, 3);
-  return { open: false, short: `Closed · opens ${shortWhen}`, bar: `Closed · opens ${barWhen} 12pm`, nextOpen };
+  return { open: false, short: `Closed · opens ${shortWhen}`, bar: `Closed · opens ${barWhen} 10am`, nextOpen };
 }
