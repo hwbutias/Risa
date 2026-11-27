@@ -53,6 +53,20 @@ const WHATSAPP_GREETING = [
 const WHATSAPP_CHAT = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(WHATSAPP_GREETING)}`;
 const POLICY_SEEN_KEY = "risa-order-info-seen";
 
+// Items that are currently out of stock. Remove an id from this list when it is back.
+const OUT_OF_STOCK = new Set<string>([
+  "drink-sobolo",
+  "sweet-parfait",
+  "buldak-fire",
+  "buldak-risbuld",
+  "mozz-5",
+  "mozz-10",
+  "wings-5",
+  "wings-10",
+  "noodles-wings-combo", // comes with chicken wings
+]);
+const isSoldOut = (id: string) => OUT_OF_STOCK.has(id);
+
 interface Product {
   id: string;
   name: string;
@@ -449,6 +463,7 @@ export default function App() {
 
   const add = (key: string) => {
     if (!getOpenStatus().open) return;
+    if (isSoldOut(parseKey(key).id)) return;
     setCart((c) => ({ ...c, [key]: (c[key] || 0) + 1 }));
   };
   const remove = (key: string) =>
@@ -461,6 +476,12 @@ export default function App() {
 
   const selectedOption = (item: Product) =>
     item.options ? (choices[item.id] ?? item.options.choices[0]) : undefined;
+
+  useEffect(() => {
+    if (Object.keys(cart).some((k) => isSoldOut(parseKey(k).id))) {
+      setCart((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !isSoldOut(parseKey(k).id))));
+    }
+  }, [cart]);
 
   const { totalCount, totalPrice } = useMemo(() => {
     let count = 0;
@@ -670,7 +691,19 @@ export default function App() {
               onClick={() => jumpTo(c.id)}
               className="relative shrink-0 w-36 h-44 rounded-2xl overflow-hidden snap-start shadow-[0_8px_20px_rgba(31,58,43,0.15)]"
             >
-              <img src={c.photo} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+              <img
+                src={c.photo}
+                alt=""
+                loading="lazy"
+                className={`absolute inset-0 w-full h-full object-cover ${
+                  MENU.find((s) => s.id === c.id)?.items.every((i) => isSoldOut(i.id)) ? "grayscale-[60%]" : ""
+                }`}
+              />
+              {MENU.find((s) => s.id === c.id)?.items.every((i) => isSoldOut(i.id)) && (
+                <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider text-white bg-[#C0392B] px-2 py-0.5 rounded-full">
+                  Out of stock
+                </span>
+              )}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pt-8 pb-2.5 text-white text-sm font-semibold">
                 {c.label}
               </span>
@@ -785,11 +818,18 @@ export default function App() {
                 <span className="absolute top-3 left-3 z-10 text-[11px] font-semibold uppercase tracking-wider text-white bg-black/55 backdrop-blur px-3 py-1 rounded-full">
                   {section.label}
                 </span>
+                {section.items.every((i) => isSoldOut(i.id)) && (
+                  <span className="absolute top-3 right-3 z-10 text-[11px] font-bold uppercase tracking-wider text-white bg-[#C0392B] px-3 py-1 rounded-full">
+                    Out of stock
+                  </span>
+                )}
                 <img
                   src={section.photo}
                   alt={section.title}
                   loading="lazy"
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover ${
+                    section.items.every((i) => isSoldOut(i.id)) ? "grayscale-[60%] opacity-80" : ""
+                  }`}
                 />
               </div>
             )}
@@ -799,15 +839,21 @@ export default function App() {
                 const option = selectedOption(item);
                 const key = lineKey(item.id, option);
                 const qty = cart[key] || 0;
+                const soldOut = isSoldOut(item.id);
                 return (
                   <article
                     key={item.id}
                     className={`rounded-3xl bg-[#FFFCF7] border p-5 shadow-[0_6px_20px_rgba(31,58,43,0.06)] transition-colors ${
                       qty ? "border-[#D46A35]/50" : "border-[#1F3A2B]/10"
-                    }`}
+                    } ${soldOut ? "opacity-70" : ""}`}
                   >
                     <div className="flex gap-4">
                       <div className="flex-1 min-w-0">
+                        {soldOut && (
+                          <span className="inline-block mb-2 mr-2 font-mono text-[10px] font-bold uppercase tracking-widest text-white bg-[#C0392B] rounded-full px-2.5 py-0.5">
+                            Out of stock
+                          </span>
+                        )}
                         {item.badge && (
                           <span className="inline-block mb-2 font-mono text-[10px] uppercase tracking-widest text-[#C2562A] bg-[#D46A35]/10 border border-[#D46A35]/30 rounded-full px-2.5 py-0.5">
                             {item.badge}
@@ -832,12 +878,14 @@ export default function App() {
                           src={item.thumb}
                           alt={item.name}
                           loading="lazy"
-                          className="w-24 h-24 rounded-2xl object-cover shrink-0 border border-[#1F3A2B]/10"
+                          className={`w-24 h-24 rounded-2xl object-cover shrink-0 border border-[#1F3A2B]/10 ${
+                            soldOut ? "grayscale" : ""
+                          }`}
                         />
                       )}
                     </div>
 
-                    {item.options && (
+                    {item.options && !soldOut && (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <span className="text-xs text-[#7D897F] mr-1">
                           {item.options.label}
@@ -861,10 +909,18 @@ export default function App() {
                     )}
 
                     <div className="mt-4 flex items-center justify-between">
-                      <span className="font-serif text-2xl font-bold text-[#C2562A]">
+                      <span
+                        className={`font-serif text-2xl font-bold ${
+                          soldOut ? "text-[#A3ADA4] line-through" : "text-[#C2562A]"
+                        }`}
+                      >
                         {money(item.price)}
                       </span>
-                      {qty ? (
+                      {soldOut ? (
+                        <span className="flex items-center px-4 h-11 rounded-full bg-[#C0392B]/10 text-[#C0392B] text-sm font-semibold">
+                          Out of stock
+                        </span>
+                      ) : qty ? (
                         <div className="flex items-center gap-3 bg-[#EFE8DC] rounded-full p-1 border border-[#1F3A2B]/15">
                           <button
                             onClick={() => remove(key)}
